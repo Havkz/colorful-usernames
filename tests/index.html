@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" class="theme-dark">
+<meta charset="utf-8">
+<title>HavkzNameColors global fixture</title>
+<style>body { background: #313338; color: white; font: 16px system-ui; } output { display: block; white-space: pre-wrap; }</style>
+<output id="result">PENDING</output>
+<div id="app-mount">
+  <nav aria-label="Private channels">
+    <a href="/channels/@me/10" class="channel_x"><span id="dm-sidebar" class="name_x">Friend</span></a>
+    <a href="/channels/300/30" class="channel_x"><span id="channel" class="name_x">Friend</span></a>
+  </nav>
+  <ol data-list-id="chat-messages"></ol>
+  <aside class="members_x">
+    <div class="member_x" id="member-row"><div class="nameAndDecorators_x">
+      <span id="member" class="username_x" style="color:rgb(0,180,0);-webkit-text-fill-color:white">Friend</span>
+      <small id="badge" style="color:rgb(180,0,0)">BOT</small>
+    </div></div>
+  </aside>
+  <div class="user-profile-popout">
+    <div id="profile" class="userProfileInner_x"><div id="nickname" class="nickname_x">Friend</div><div id="profile-username" class="username_x">friend</div></div>
+  </div>
+  <div class="peopleList_x"><div id="friend-row" class="peopleListItem_x"><span id="friend" class="username_x">Friend</span></div></div>
+  <div class="voiceUsers_x"><div id="voice-row" class="voiceUser_x"><span id="voice" class="username_x">Friend</span></div></div>
+</div>
+<script>window.module = {exports: null};</script>
+<script src="../HavkzNameColors.plugin.js"></script>
+<script>
+(async () => {
+  const byId = id => document.getElementById(id);
+  const failures = [];
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+  const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+  const attr = 'data-dm-name-color';
+  const mark = id => byId(id).getAttribute(attr);
+  const color = id => getComputedStyle(byId(id)).color;
+  const friend = {id:'2', username:'friend', globalName:'Friend'};
+  const self = {id:'11', username:'self', globalName:'Self'};
+  const savedKey = `colors-${self.id}`;
+  const primary = 'HavkzNameColors';
+  const legacy = 'DMNameColors';
+  const legacyValue = JSON.stringify({[friend.id]:5, [self.id]:15});
+  const disk = new Map([[`${legacy}:${savedKey}`, legacyValue]]);
+  const dataLoads = [];
+  const channels = {
+    10: {id:'10', type:1, getRecipientId: () => friend.id, recipients:[friend.id]},
+    30: {id:'30', type:0, guild_id:'300'},
+  };
+  const makeMessage = (channel_id, id, author, referencedId) => ({id, channel_id, author,
+    ...(referencedId ? {messageReference:{channel_id, message_id:referencedId}} : {})});
+  const messages = new Map([
+    ['30:101', makeMessage('30','101',friend)], ['30:102', makeMessage('30','102',self,'101')],
+    ['10:101', makeMessage('10','101',friend)], ['10:102', makeMessage('10','102',self,'101')],
+  ]);
+  const listeners = new Set();
+  const fibers = new WeakMap();
+  const setUser = (id, user) => fibers.set(byId(id), {memoizedProps:{}, return:{memoizedProps:{user}}});
+  for (const id of ['member-row','profile','friend-row','voice-row']) setUser(id, friend);
+  let selected = '30';
+  window.BdApi = {
+    Webpack: {Stores: {
+      ChannelStore: {getChannel: id => channels[id]},
+      SelectedChannelStore: {getChannelId: () => selected, addChangeListener: callback => listeners.add(callback), removeChangeListener: callback => listeners.delete(callback)},
+      MessageStore: {getMessage: (channel, id) => messages.get(`${channel}:${id}`)},
+      UserStore: {getCurrentUser: () => self, getUser: id => [friend,self].find(user => user.id === id)},
+    }},
+    ReactUtils: {getInternalInstance(element) {
+      for (let node = element; node; node = node.parentElement) if (fibers.has(node)) return fibers.get(node);
+    }},
+    DOM: {addStyle: (id, css) => document.head.append(Object.assign(document.createElement('style'), {id,textContent:css})), removeStyle: id => byId(id)?.remove()},
+    Data: {
+      load(plugin, key) {
+        dataLoads.push(`${plugin}:${key}`);
+        return JSON.parse(disk.get(`${plugin}:${key}`) ?? 'null');
+      },
+      save: (plugin, key, value) => disk.set(`${plugin}:${key}`, JSON.stringify(value)),
+    },
+    UI: {showToast: message => failures.push(message)},
+  };
+  const list = document.querySelector('[data-list-id="chat-messages"]');
+  const render = channel => {
+    list.innerHTML = `<li data-list-item-id="chat-messages___chat-messages-${channel}-101">
+      <span id="message-username-101"><span id="author" class="username_x" style="color:rgb(0,180,0)">Friend</span></span>
+      <span id="message-content-101"><span id="mention" class="username_x">Friend</span></span>
+    </li><li id="chat-messages-${channel}-102">
+      <div id="message-reply-context-102" class="repliedMessage_x"><span id="reply" class="username_x">Friend</span></div>
+      <span id="message-username-102"><span id="self" class="username_x">Self</span></span>
+    </li>`;
+  };
+  render(selected);
+  const nativeColors = Object.fromEntries(['badge','channel','mention'].map(id => [id,color(id)]));
+  const plugin = new module.exports();
+  plugin.start();
+  try {
+    await wait();
+    check(byId(primary) instanceof HTMLStyleElement, 'primary style was not installed');
+    check(dataLoads.join(',') === `${primary}:${savedKey},${legacy}:${savedKey}`, 'missing primary did not fall back to legacy');
+    const names = ['author','reply','member','nickname','profile-username','friend','voice'];
+    for (const id of names) check(mark(id) === '5' && color(id) === 'rgb(162, 223, 128)', `${id}: expected saved index 5 and its dark swatch`);
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    const pixel = id => {
+      ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color(id); ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).join(',');
+    };
+    check(mark('dm-sidebar') === '5' && pixel('dm-sidebar') === '169,199,152', 'dark sidebar saturation is not 50%');
+    document.documentElement.className = 'theme-light';
+    check(pixel('dm-sidebar') === '61,83,52' && pixel('nickname') === '54,99,36', 'light sidebar saturation or full-color profile is incorrect');
+    document.documentElement.className = 'theme-dark';
+    check(mark('self') === '15' && color('self') === 'rgb(238, 155, 226)', 'server self author: expected saved index 15');
+    check(getComputedStyle(byId('member')).webkitTextFillColor === color('member'), 'member inline text fill was not overridden');
+    for (const id of Object.keys(nativeColors)) check(mark(id) === null && color(id) === nativeColors[id], `${id}: unrelated element changed color or was marked`);
+    const memberText = byId('member').firstChild;
+    setUser('member-row', self);
+    memberText.data = 'Self';
+    await wait();
+    check(mark('member') === '15' && color('member') === 'rgb(238, 155, 226)', 'member identity did not refresh after characterData-only recycling');
+    selected = '10';
+    for (const callback of listeners) callback();
+    render(selected);
+    await wait();
+    check(mark('author') === '5' && mark('reply') === '5' && mark('self') === '15', 'DM messages or replies changed saved assignment');
+    check(mark('dm-sidebar') === '5' && mark('member') === '15', 'channel change reset other surfaces');
+  } finally {
+    plugin.stop();
+  }
+  check(!document.querySelector(`[${attr}]`) && !byId(primary) && listeners.size === 0, 'stop did not remove marks, styles, or listeners');
+  check(color('member') === 'rgb(0, 180, 0)' && color('author') === 'rgb(0, 180, 0)', 'stop did not restore native inline colors');
+  const stored = JSON.parse(disk.get(`${primary}:${savedKey}`) ?? 'null');
+  check(stored?.[friend.id] === 5 && stored?.[self.id] === 15, 'legacy assignments were not preserved in primary storage');
+  check(disk.get(`${legacy}:${savedKey}`) === legacyValue, 'legacy storage was modified');
+  selected = '30';
+  render(selected);
+  byId('member').firstChild.data = 'Friend';
+  await wait();
+  check(!document.querySelector(`[${attr}]`), 'observer still applied marks after stop');
+  disk.set(`${legacy}:${savedKey}`, JSON.stringify({[friend.id]:0, [self.id]:0}));
+  dataLoads.length = 0;
+  const restarted = new module.exports();
+  restarted.start();
+  try {
+    await wait();
+    check(dataLoads.join(',') === `${primary}:${savedKey}`, 'legacy was read despite existing primary storage');
+    check(mark('author') === '5' && mark('self') === '15', 'restart did not use primary assignments');
+  } finally {
+    restarted.stop();
+  }
+  byId('result').textContent = failures.length ? `FAIL:\n${failures.join('\n')}` : 'PASS: legacy fallback, primary persistence, global colors, inline overrides, negative controls, recycling, DM switch, and cleanup.';
+})().catch(error => { document.getElementById('result').textContent = `FAIL: ${error.stack}`; });
+</script>
+</html>
