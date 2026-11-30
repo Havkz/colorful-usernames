@@ -23,7 +23,7 @@
   <div class="voiceUsers_x"><div id="voice-row" class="voiceUser_x"><span id="voice" class="username_x">Friend</span></div></div>
 </div>
 <script>window.module = {exports: null};</script>
-<script src="../HavkzNameColors.plugin.js"></script>
+<script src="../ColorfulUsernames.plugin.js"></script>
 <script>
 (async () => {
   const byId = id => document.getElementById(id);
@@ -36,7 +36,8 @@
   const friend = {id:'2', username:'friend', globalName:'Friend'};
   const self = {id:'11', username:'self', globalName:'Self'};
   const savedKey = `colors-${self.id}`;
-  const primary = 'HavkzNameColors';
+  const primary = 'Colorful Usernames';
+  const previous = 'HavkzNameColors';
   const legacy = 'DMNameColors';
   const legacyValue = JSON.stringify({[friend.id]:5, [self.id]:15});
   const disk = new Map([[`${legacy}:${savedKey}`, legacyValue]]);
@@ -93,7 +94,7 @@
   try {
     await wait();
     check(byId(primary) instanceof HTMLStyleElement, 'primary style was not installed');
-    check(dataLoads.join(',') === `${primary}:${savedKey},${legacy}:${savedKey}`, 'missing primary did not fall back to legacy');
+    check(dataLoads.join(',') === `${primary}:${savedKey},${previous}:${savedKey},${legacy}:${savedKey}`, 'missing primary did not fall back to legacy');
     const names = ['author','reply','member','nickname','profile-username','friend','voice'];
     for (const id of names) check(mark(id) === '5' && color(id) === 'rgb(162, 223, 128)', `${id}: expected saved index 5 and its dark swatch`);
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
@@ -143,6 +144,17 @@
     check(mark('author') === '5' && mark('self') === '15', 'restart did not use primary assignments');
   } finally {
     restarted.stop();
+  }
+  disk.delete(`${primary}:${savedKey}`);
+  disk.set(`${previous}:${savedKey}`, legacyValue);
+  dataLoads.length = 0;
+  const upgraded = new module.exports();
+  upgraded.start();
+  try {
+    check(dataLoads.join(',') === `${primary}:${savedKey},${previous}:${savedKey}`, 'recent predecessor was not preferred');
+    check(mark('author') === '5' && mark('self') === '15', 'recent predecessor assignments were not imported');
+  } finally {
+    upgraded.stop();
   }
   byId('result').textContent = failures.length ? `FAIL:\n${failures.join('\n')}` : 'PASS: legacy fallback, primary persistence, global colors, inline overrides, negative controls, recycling, DM switch, and cleanup.';
 })().catch(error => { document.getElementById('result').textContent = `FAIL: ${error.stack}`; });

@@ -1,14 +1,14 @@
 /**
- * @name HavkzNameColors
+ * @name Colorful Usernames
  * @description Consistent, local username colors across Discord.
- * @version 2.1.0
+ * @version 2.1.1
  * @author Havkz
  * @authorLink https://github.com/Havkz
- * @website https://github.com/Havkz/havkz-name-colors
- * @source https://github.com/Havkz/havkz-name-colors/blob/main/HavkzNameColors.plugin.js
+ * @website https://github.com/Havkz/colorful-usernames
+ * @source https://github.com/Havkz/colorful-usernames/blob/main/ColorfulUsernames.plugin.js
  */
 
-const ID = 'HavkzNameColors';
+const ID = 'Colorful Usernames';
 const LIST = '[data-list-id="chat-messages"]';
 const ROW = '[data-list-item-id^="chat-messages"], li[id^="chat-messages-"]';
 const MESSAGE_KEY = /^(?:chat-messages___)?chat-messages[_-](\d+)[_-](\d+)$/;
@@ -69,7 +69,7 @@ const distinct = (a, b) => HUES[a].every((value, mode) => {
 });
 const validIndex = index => Number.isInteger(index) && index >= 0 && index < PALETTE.length;
 
-module.exports = class HavkzNameColors {
+module.exports = class ColorfulUsernames {
     start() {
         const { ChannelStore, SelectedChannelStore, MessageStore, ReferencedMessageStore, UserStore } = BdApi.Webpack.Stores;
         if (!ChannelStore?.getChannel || !SelectedChannelStore?.getChannelId ||
@@ -128,7 +128,9 @@ html ${MARKED} :is(${cls('gradient')},${cls('displayNameText')},${cls('displayNa
             this.selfId = selfId;
             const key = `colors-${selfId}`;
             const saved = selfId ? BdApi.Data.load(ID, key) : null;
-            const legacy = selfId && saved == null ? BdApi.Data.load('DMNameColors', key) : null;
+            const legacy = selfId && saved == null
+                ? BdApi.Data.load('HavkzNameColors', key) ?? BdApi.Data.load('DMNameColors', key)
+                : null;
             this.colors = Object.assign(Object.create(null), saved ?? legacy);
             if (legacy != null) BdApi.Data.save(ID, key, this.colors);
         }
