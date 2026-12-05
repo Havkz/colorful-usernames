@@ -15,7 +15,7 @@
 ## Install
 
 1. Install [BetterDiscord](https://betterdiscord.app/) for the Discord desktop client.
-2. Download [`ColorfulUsernames.plugin.js`](https://raw.githubusercontent.com/Havkz/colorful-usernames/main/ColorfulUsernames.plugin.js).
+2. Download [`ColorfulUsernames.plugin.js`](https://github.com/Havkz/colorful-usernames/releases/latest/download/ColorfulUsernames.plugin.js). For release notes or older versions, see [GitHub Releases](https://github.com/Havkz/colorful-usernames/releases).
 3. In Discord, open **User Settings → BetterDiscord → Plugins → Open Plugins Folder**. Copy the file there and enable **Colorful Usernames**.
 
 **Upgrading from HavkzNameColors or DMNameColors?** Disable the old plugin first. Keep its `.config.json` file in the plugins folder so Colorful Usernames can import existing color assignments when first enabled. Do not run both versions together.
